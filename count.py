@@ -1,7 +1,10 @@
 """Count the stars in a night sky with more and more of a GPU's cores.
 
+A GPU's cores are laid out in groups. A Tesla T4 has 40 groups of 64 cores, which makes 2,560.
+This script switches on 8 groups, then 16, and so on up to all 40.
+
     python3 count.py --sky    # see a corner of the sky: + is a star, a space is empty sky
-    python3 count.py          # time how long the whole sky takes, with more cores each time
+    python3 count.py          # time how long the whole sky takes, with more groups each time
 
 The sky is made up: 257 million spots, as many as there are pixels in the NASA photo from
 the first video, with about as many stars. A GPU works on numbers, so in its memory a star
@@ -17,7 +20,7 @@ SPOTS = 22703 * 11299           # one spot per pixel of the NASA photo
 STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 56
 CORES_PER_GROUP = 64            # a Tesla T4 has 40 groups of 64 cores
 THREADS = 1024                  # enough to fill one group, so two blocks can't share it
-COLUMNS = 5                     # how many times to count the sky, with more cores each time
+COLUMNS = 5                     # how many times to count the sky, with more groups each time
 ROWS = 12                       # how tall the plot is, in lines
 REPEATS = 9                     # time each count this many times and keep the middle one
 
@@ -86,7 +89,7 @@ def time_count(sky, stars, groups):
     return seconds * 1000
 
 
-def plot(cores, times):
+def plot(groups, times):
     """Draw one column of + for each count, with its time on top. The scale starts at zero."""
     heights = [round(ms / max(times) * ROWS) for ms in times]
     print("\n  Milliseconds to count the whole sky\n")
@@ -94,9 +97,9 @@ def plot(cores, times):
         cells = [f"{ms:.1f}" if height + 1 == row else "++++" if height >= row else ""
                  for ms, height in zip(times, heights)]
         print("".join(f"{cell:^9}" for cell in cells).rstrip())
-    print("-" * 9 * len(cores))
-    print("".join(f"{count:^9,}" for count in cores).rstrip())
-    print("cores counting".center(9 * len(cores)).rstrip() + "\n")
+    print("-" * 9 * len(groups))
+    print("".join(f"{count:^9,}" for count in groups).rstrip())
+    print(f"groups of {CORES_PER_GROUP} cores counting".center(9 * len(groups)).rstrip() + "\n")
 
 
 def main():
@@ -107,7 +110,7 @@ def main():
     all_groups = cupy.cuda.Device().attributes["MultiProcessorCount"]
     groups = [max(1, round(all_groups * step / COLUMNS)) for step in range(1, COLUMNS + 1)]
     times = [time_count(sky, stars, count) for count in groups]
-    plot([count * CORES_PER_GROUP for count in groups], times)
+    plot(groups, times)
 
 
 if __name__ == "__main__":

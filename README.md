@@ -2,7 +2,7 @@
 
 A GPU has thousands of cores, but adding more of them doesn't always make a job faster. This script shows you where the extra speed goes. It is the script from the KodeKloud video "The GPU's Hidden Bottleneck".
 
-It makes a pretend night sky in the GPU's memory, with 257 million spots that are each either a star or empty. Then it counts the stars with 512 of the GPU's cores, then 1,024, and so on up to all of them, and times each count.
+It makes a pretend night sky in the GPU's memory, with 257 million spots that are each either a star or empty. A GPU's cores are laid out in groups. A Tesla T4 has 40 groups of 64 cores, which makes 2,560. The script counts the stars with 8 of those groups, then 16, and so on up to all 40, and times each count.
 
 ## What you need
 
@@ -44,7 +44,7 @@ Run these in the terminal, in order.
    python3 count.py --sky
    ```
 
-6. Count the stars with more and more cores.
+6. Count the stars with more and more groups of cores.
 
    ```bash
    python3 count.py
@@ -52,17 +52,17 @@ Run these in the terminal, in order.
 
 ## What to expect
 
-The plot has the number of cores along the bottom and the time up the side. These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
+The plot has the number of groups along the bottom and the time up the side. These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
 
-| Cores | If the cores were all that mattered | Real time |
-| --- | --- | --- |
-| 512 | 12.3 ms | 12.3 ms |
-| 1,024 | 6.2 ms | 7.1 ms |
-| 1,536 | 4.1 ms | 5.6 ms |
-| 2,048 | 3.1 ms | 5.1 ms |
-| 2,560 | 2.5 ms | 4.9 ms |
+| Groups | Cores | If the cores were all that mattered | Real time |
+| --- | --- | --- | --- |
+| 8 | 512 | 12.3 ms | 12.3 ms |
+| 16 | 1,024 | 6.2 ms | 7.1 ms |
+| 24 | 1,536 | 4.1 ms | 5.6 ms |
+| 32 | 2,048 | 3.1 ms | 5.1 ms |
+| 40 | 2,560 | 2.5 ms | 4.9 ms |
 
-Five times the cores should take a fifth of the time. It takes about twice as long as that.
+Five times the groups should take a fifth of the time. It takes about twice as long as that.
 
 The gap is the bottleneck. The cores don't hold the sky: it sits in the card's memory, and every spot has to be fetched before a core can check it. The memory can only hand out so much each second, so once there are enough cores asking, the rest wait.
 
@@ -70,7 +70,7 @@ Each count is timed nine times, and the plot shows the middle one. Making the sk
 
 ## On a different card
 
-The script assumes that cores come in groups of 64, as they do on a T4. On another card the times are still real, but the core counts on the plot may be wrong. Check your card's group size and change `CORES_PER_GROUP` at the top of `count.py`.
+The script reads the number of groups from the card, so it works on other NVIDIA cards too. But it assumes each group has 64 cores, as on a T4. If your card's groups are a different size, change `CORES_PER_GROUP` at the top of `count.py` so the label under the plot is right.
 
 ## When you finish
 
