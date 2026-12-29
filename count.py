@@ -22,6 +22,7 @@ STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 5
 CORES_PER_GROUP = 64            # a Tesla T4 has 40 groups of 64 cores
 THREADS = 1024                  # enough to fill one group, so two blocks can't share it
 STRIP = 6                       # how many lines of sky to show before counting
+LABELS = 5                      # how many points get their time written beside them
 ROWS = 20                       # how tall the plot is, in lines
 REPEATS = 7                     # time each count this many times and keep the middle one
 
@@ -95,12 +96,22 @@ def plot(times):
     # Pick a round number of milliseconds for each line, so the slowest count fits on the plot.
     step = next(size for size in (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
                 if size * ROWS >= max(times))
+    width = 2 * len(times) + 8
+    lines = {row: [" "] * width for row in range(1, ROWS + 2)}
     heights = [max(round(ms / step), 1) for ms in times]
+    for group, height in enumerate(heights):
+        lines[height][2 * group + 1] = "+"
+    # Write the time beside each of the first few points, or just above it if there's no room.
+    for group, height in list(enumerate(heights))[:LABELS]:
+        label = f"{times[group]:.1f}"
+        for row, start in ((height, 2 * group + 3), (height + 1, 2 * group)):
+            if "".join(lines[row][start - 1:start + len(label) + 1]).strip() == "":
+                lines[row][start:start + len(label)] = label
+                break
     print("\n  Milliseconds to count the whole sky\n")
-    for row in range(ROWS, 0, -1):
+    for row in range(ROWS + 1, 0, -1):
         label = f"{row * step:g}" if row % 4 == 0 else ""
-        points = "".join(" +" if height == row else "  " for height in heights)
-        print(f"{label:>6} |{points}".rstrip())
+        print(f"{label:>6} |{''.join(lines[row])}".rstrip())
     print(f"{'0':>6} +{'--' * len(times)}")
     groups = range(1, len(times) + 1)
     print(" " * 8 + "".join(f"{count:>2}" if count == 1 or count % 5 == 0 else "  " for count in groups))
