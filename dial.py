@@ -1,11 +1,11 @@
 """Find a GPU's bottleneck: give every number more work, and watch the clock.
 
-    python dial.py --numbers    # a corner of the night sky, as the GPU sees it: 1s and 0s
-    python dial.py --sky        # the same corner, with + for a star and a space for empty sky
-    python dial.py              # turn the dial: 1 sum per number, then 2, 4, 8 ... 1,024
+    python dial.py --sky    # a corner of the night sky: + is a star, a space is empty sky
+    python dial.py          # turn the dial: 1 sum per number, then 2, 4, 8 ... 1,024
 
-The sky is made up: 257 million random numbers, as many as there are pixels in the
-NASA photo from the first video, with about as many stars.
+The sky is made up: 257 million random spots, as many as there are pixels in the
+NASA photo from the first video, with about as many stars. A GPU works on numbers,
+so in its memory a star is a 1 and empty sky is a 0.
 """
 import shutil
 import sys
@@ -25,13 +25,13 @@ def make_sky():
     return (cupy.random.random(NUMBERS, dtype=cupy.float32) < STARS).astype(cupy.float32)
 
 
-def show(sky, star, empty):
-    """Print the start of the line, broken to fit the terminal."""
+def show(sky):
+    """Print the start of the line, broken to fit the terminal: + is a star, a space is empty sky."""
     width, height = shutil.get_terminal_size()
     height = max(height - 4, 1)         # leave room for the prompt and the line below
     corner = sky[:width * height].get().reshape(height, width)
     for row in corner:
-        print("".join(star if number else empty for number in row))
+        print("".join("+" if number else " " for number in row))
     print(f"{corner.size:,} of {NUMBERS:,} numbers. "
           f"The rest would fill {NUMBERS // corner.size:,} more screens.")
 
@@ -64,10 +64,8 @@ def seconds_for(work, sky, result):
 
 def main():
     sky = make_sky()
-    if "--numbers" in sys.argv:
-        return show(sky, "1", "0")
     if "--sky" in sys.argv:
-        return show(sky, "+", " ")
+        return show(sky)
 
     result = cupy.empty_like(sky)
     print(f"{'sums per number':>15}  {'time':>9}  {'stars':>10}")

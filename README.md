@@ -2,7 +2,7 @@
 
 A GPU has thousands of cores, so why isn't it thousands of times faster than a CPU? This script finds out by giving every number more work and watching the clock. It is the script from the KodeKloud video "The GPU's Hidden Bottleneck".
 
-It makes a pretend night sky in the GPU's memory: 257 million numbers, where 1 is a star and 0 is empty space. Then it asks the GPU to do 1 sum on every number, then 2, then 4, and so on up to 1,024.
+It makes a pretend night sky in the GPU's memory: 257 million numbers, one for each spot in the sky, and each spot is either a star or empty. Then it asks the GPU to do 1 sum on every number, then 2, then 4, and so on up to 1,024.
 
 - **While the time stays flat,** the extra work is free. The cores were waiting for something else.
 - **Once the time climbs,** the cores are the slow part.
@@ -41,19 +41,13 @@ Run these in the terminal, in order.
    nvidia-smi
    ```
 
-5. Look at a corner of the sky, as the GPU sees it: 1s and 0s.
-
-   ```bash
-   python dial.py --numbers
-   ```
-
-6. Look at the same corner again, with `+` for a star and a space for empty sky.
+5. Look at a corner of the sky. A `+` is a star and a space is empty sky.
 
    ```bash
    python dial.py --sky
    ```
 
-7. Turn the dial.
+6. Turn the dial.
 
    ```bash
    python dial.py
