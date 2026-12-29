@@ -52,13 +52,13 @@ The plot has the number of groups along the bottom and the time in milliseconds 
 
 | Groups | Cores | If the cores were all that mattered | Real time |
 | --- | --- | --- | --- |
-| 8 | 512 | 12.3 ms | 12.3 ms |
-| 16 | 1,024 | 6.2 ms | 7.1 ms |
-| 24 | 1,536 | 4.1 ms | 5.6 ms |
-| 32 | 2,048 | 3.1 ms | 5.1 ms |
-| 40 | 2,560 | 2.5 ms | 4.9 ms |
+| 1 | 64 | 87.8 ms | 87.8 ms |
+| 4 | 256 | 22.0 ms | 23.1 ms |
+| 8 | 512 | 11.0 ms | 12.3 ms |
+| 20 | 1,280 | 4.4 ms | 6.2 ms |
+| 40 | 2,560 | 2.2 ms | 4.9 ms |
 
-Five times the groups should take a fifth of the time. It takes about twice as long as that.
+Forty times the groups should take a fortieth of the time. It takes more than twice as long as that, and the second 20 groups save only about a millisecond.
 
 The gap is the bottleneck. The cores don't hold the sky: it sits in the card's memory, and every spot has to be fetched before a core can check it. The memory can only hand out so much each second, so once there are enough cores asking, the rest wait.
 

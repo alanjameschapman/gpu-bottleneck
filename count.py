@@ -96,7 +96,7 @@ def plot(times):
     step = next(size for size in (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
                 if size * ROWS >= max(times))
     heights = [max(round(ms / step), 1) for ms in times]
-    print("  Milliseconds to count the whole sky\n")
+    print("\n  Milliseconds to count the whole sky\n")
     for row in range(ROWS, 0, -1):
         label = f"{row * step:g}" if row % 4 == 0 else ""
         points = "".join(" +" if height == row else "  " for height in heights)
@@ -105,7 +105,9 @@ def plot(times):
     groups = range(1, len(times) + 1)
     print(" " * 8 + "".join(f"{count:>2}" if count == 1 or count % 5 == 0 else "  " for count in groups))
     print(" " * 8 + f"groups of {CORES_PER_GROUP} cores counting".center(2 * len(times)).rstrip())
-    print(f"\n  1 group: {times[0]:.1f} milliseconds. All {len(times)} groups: {times[-1]:.1f} milliseconds.\n")
+    half = len(times) // 2
+    print(f"\n  1 group: {times[0]:.1f} milliseconds. {half} groups: {times[half - 1]:.1f}. "
+          f"All {len(times)} groups: {times[-1]:.1f}.\n")
 
 
 def main():
