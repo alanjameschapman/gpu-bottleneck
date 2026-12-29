@@ -4,7 +4,7 @@ A GPU has thousands of cores, so why isn't it thousands of times faster than a C
 
 It makes a pretend night sky in the GPU's memory: 257 million spots, each one either a star or empty. Then it asks the GPU to do 1 sum on every spot, then 2, then 4, and so on up to 1,024.
 
-- **While the time stays flat,** the extra work is free. The cores were waiting for something else.
+- **While the time stays nearly flat,** the extra work is almost free. The cores were waiting for something else.
 - **Once the time climbs,** the cores are the slow part.
 
 ## What you need
@@ -63,9 +63,29 @@ Each row is one setting of the dial.
 | `time` | How long that took. Each setting runs five times, and this is the middle one |
 | `stars` | How many stars are left at the end. It should be the same on every row, which shows the sums didn't spoil the sky |
 
-Look for the row where the time starts to climb.
+Under the table is the same thing as a plot: time up the side, sums per spot along the bottom. Look for where it starts to climb.
 
 The timer covers the sums only. Making the sky, and building the GPU code for each setting, happen off the clock.
+
+## What to expect
+
+These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
+
+| Sums per spot | Time |
+| --- | --- |
+| 1 | 8.1 ms |
+| 2 | 8.8 ms |
+| 4 | 8.9 ms |
+| 8 | 9.1 ms |
+| 16 | 9.6 ms |
+| 32 | 11.5 ms |
+| 64 | 14.3 ms |
+| 128 | 19.4 ms |
+| 256 | 24.9 ms |
+| 512 | 36.0 ms |
+| 1,024 | 66.7 ms |
+
+At 1 sum per spot, the card is moving about 250 GB a second in and out of its memory. NVIDIA lists 320 GB a second as the most it can do, so the memory is close to flat out while the cores do under 1% of the sums they could. At 1,024 sums per spot it is the other way round: the cores are at about 97% of their listed speed, and the memory at about 10%.
 
 ## When you finish
 
