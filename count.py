@@ -21,7 +21,7 @@ SPOTS = 22703 * 11299           # one spot per pixel of the NASA photo
 STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 56
 CORES_PER_GROUP = 64            # a Tesla T4 has 40 groups of 64 cores
 THREADS = 1024                  # enough to fill one group, so two blocks can't share it
-STRIP = 6                       # how many lines of sky to show before counting
+STRIP = 4                       # how many lines of sky to show before counting
 ROWS = 20                       # how tall the plot is, in lines
 REPEATS = 7                     # time each count this many times and keep the middle one
 
@@ -115,7 +115,8 @@ def plot(times):
                 lines[row][start:start + len(label)] = label
                 break
     print("\n  Milliseconds to count the whole sky\n")
-    for row in range(ROWS + 1, 0, -1):
+    top = ROWS + 1 if "".join(lines[ROWS + 1]).strip() else ROWS   # the extra line is only for a label
+    for row in range(top, 0, -1):
         label = f"{row * step:g}" if row % 4 == 0 else ""
         print(f"{label:>6} |{''.join(lines[row])}".rstrip())
     print(f"{'0':>6} +{'--' * len(times)}")
@@ -128,7 +129,6 @@ def plot(times):
     for count in doubles[1:]:
         predicted, actual = times[count // 2 - 1] / 2, times[count - 1]
         print(f"{count:>10}{predicted:>12.1f}{actual:>10.1f}{actual / predicted - 1:>12.0%}")
-    print()
 
 
 def main():
