@@ -122,10 +122,11 @@ def plot(times):
     groups = range(1, len(times) + 1)
     print(" " * 8 + "".join(f"{count:>2}" if count in doubles or count == len(times) else "  " for count in groups))
     print(" " * 8 + f"groups of {CORES_PER_GROUP} cores counting".center(2 * len(times)).rstrip())
-    # Under the plot, compare those points with perfect sharing: the time for 1 group, divided by the groups.
+    # Under the plot, a row for each doubling. Predicted is half the time in the row above.
     print(f"\n{'Groups':>10}{'Predicted':>12}{'Actual':>10}{'Slower by':>12}")
-    for count in labelled:
-        predicted, actual = times[0] / count, times[count - 1]
+    print(f"{1:>10}{'':>12}{times[0]:>10.1f}")
+    for count in doubles[1:]:
+        predicted, actual = times[count // 2 - 1] / 2, times[count - 1]
         print(f"{count:>10}{predicted:>12.1f}{actual:>10.1f}{actual / predicted - 1:>12.0%}")
     print()
 
