@@ -1,10 +1,11 @@
 """Count the stars in a night sky with more and more of a GPU's cores.
 
 A GPU's cores are laid out in groups. A Tesla T4 has 40 groups of 64 cores, which makes 2,560.
-This script switches on 8 groups, then 16, and so on up to all 40.
+This script shows you a strip of the sky, then counts the whole sky with 1 group, then 2,
+and so on up to all 40, and plots how long each count took.
 
-    python3 count.py --sky    # see a corner of the sky: + is a star, a space is empty sky
-    python3 count.py          # time how long the whole sky takes, with more groups each time
+    python3 count.py          # show a strip of sky, count it with more groups each time, and plot the times
+    python3 count.py --sky    # fill the screen with sky: + is a star, a space is empty sky
 
 The sky is made up: 257 million spots, as many as there are pixels in the NASA photo from
 the first video, with about as many stars. A GPU works on numbers, so in its memory a star
@@ -20,9 +21,9 @@ SPOTS = 22703 * 11299           # one spot per pixel of the NASA photo
 STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 56
 CORES_PER_GROUP = 64            # a Tesla T4 has 40 groups of 64 cores
 THREADS = 1024                  # enough to fill one group, so two blocks can't share it
-COLUMNS = 5                     # how many times to count the sky, with more groups each time
-ROWS = 12                       # how tall the plot is, in lines
-REPEATS = 9                     # time each count this many times and keep the middle one
+STRIP = 6                       # how many lines of sky to show before counting
+ROWS = 20                       # how tall the plot is, in lines
+REPEATS = 7                     # time each count this many times and keep the middle one
 
 # One block of threads goes to one group of cores. The threads share the sky out between them:
 # each looks at a spot, adds one to its tally if it is a star, and moves on to its next spot.
@@ -54,15 +55,15 @@ def rounded(count):
     return f"{float(f'{count:.3g}'):,.0f}"
 
 
-def show(sky):
-    """Print the start of the line, broken to fit the terminal: + is a star, a space is empty sky."""
-    width, height = shutil.get_terminal_size()
-    height = max(height - 4, 1)         # leave room for the prompt and the line below
+def show(sky, height=None):
+    """Print the start of the sky, broken to fit the terminal: + is a star, a space is empty sky."""
+    width, screen = shutil.get_terminal_size()
+    height = height or max(screen - 4, 1)   # leave room for the prompt and the line below
     corner = sky[:width * height].get().reshape(height, width)
     for row in corner:
         print("".join("+" if spot else " " for spot in row))
-    print(f"This screen: {rounded(corner.size)} spots of sky. The whole sky: {SPOTS / 1e6:.0f} million. "
-          f"That's {rounded(SPOTS / corner.size)} more screens.")
+    print(f"This much sky: {rounded(corner.size)} spots. The whole sky: {SPOTS / 1e6:.0f} million. "
+          f"That's {rounded(SPOTS / corner.size)} times as much.")
 
 
 def time_count(sky, stars, groups):
@@ -80,7 +81,7 @@ def time_count(sky, stars, groups):
         return time.perf_counter() - start
 
     # Off the clock: keep the card busy for a moment, because an idle card slows itself down.
-    ready = time.perf_counter() + 0.5
+    ready = time.perf_counter() + 0.25
     while time.perf_counter() < ready:
         run()
     seconds = sorted(run() for _ in range(REPEATS))[REPEATS // 2]
@@ -89,29 +90,37 @@ def time_count(sky, stars, groups):
     return seconds * 1000
 
 
-def plot(groups, times):
-    """Draw one column of + for each count, with its time on top. The scale starts at zero."""
-    heights = [round(ms / max(times) * ROWS) for ms in times]
-    print("\n  Milliseconds to count the whole sky\n")
-    for row in range(ROWS + 1, 0, -1):
-        cells = [f"{ms:.1f}" if height + 1 == row else "++++" if height >= row else ""
-                 for ms, height in zip(times, heights)]
-        print("".join(f"{cell:^9}" for cell in cells).rstrip())
-    print("-" * 9 * len(groups))
-    print("".join(f"{count:^9,}" for count in groups).rstrip())
-    print(f"groups of {CORES_PER_GROUP} cores counting".center(9 * len(groups)).rstrip() + "\n")
+def plot(times):
+    """Draw one + for each count: groups along the bottom, milliseconds up the side, from zero."""
+    # Pick a round number of milliseconds for each line, so the slowest count fits on the plot.
+    step = next(size for size in (0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
+                if size * ROWS >= max(times))
+    heights = [max(round(ms / step), 1) for ms in times]
+    print("  Milliseconds to count the whole sky\n")
+    for row in range(ROWS, 0, -1):
+        label = f"{row * step:g}" if row % 4 == 0 else ""
+        points = "".join(" +" if height == row else "  " for height in heights)
+        print(f"{label:>6} |{points}".rstrip())
+    print(f"{'0':>6} +{'--' * len(times)}")
+    groups = range(1, len(times) + 1)
+    print(" " * 8 + "".join(f"{count:>2}" if count == 1 or count % 5 == 0 else "  " for count in groups))
+    print(" " * 8 + f"groups of {CORES_PER_GROUP} cores counting".center(2 * len(times)).rstrip())
+    print(f"\n  1 group: {times[0]:.1f} milliseconds. All {len(times)} groups: {times[-1]:.1f} milliseconds.\n")
 
 
 def main():
     sky = make_sky()
     if "--sky" in sys.argv:
         return show(sky)
+    show(sky, STRIP)
     stars = int(cupy.count_nonzero(sky))
     all_groups = cupy.cuda.Device().attributes["MultiProcessorCount"]
-    groups = [max(1, round(all_groups * step / COLUMNS)) for step in range(1, COLUMNS + 1)]
-    times = [time_count(sky, stars, count) for count in groups]
-    plot(groups, times)
-
+    times = []
+    for groups in range(1, all_groups + 1):
+        print(f"\rCounting the whole sky with {groups} of {all_groups} groups ", end="", flush=True)
+        times.append(time_count(sky, stars, groups))
+    print("\r" + " " * 50 + "\r", end="")
+    plot(times)
 
 if __name__ == "__main__":
     main()

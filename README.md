@@ -2,7 +2,7 @@
 
 A GPU has thousands of cores, but adding more of them doesn't always make a job faster. This script shows you where the extra speed goes. It is the script from the KodeKloud video "The GPU's Hidden Bottleneck".
 
-It makes a pretend night sky in the GPU's memory, with 257 million spots that are each either a star or empty. A GPU's cores are laid out in groups. A Tesla T4 has 40 groups of 64 cores, which makes 2,560. The script counts the stars with 8 of those groups, then 16, and so on up to all 40, and times each count.
+It makes a pretend night sky in the GPU's memory, with 257 million spots that are each either a star or empty. A GPU's cores are laid out in groups. A Tesla T4 has 40 groups of 64 cores, which makes 2,560. The script shows you a strip of that sky, then counts the stars with 1 of those groups, then 2, and so on up to all 40, and plots how long each count took.
 
 ## What you need
 
@@ -38,21 +38,17 @@ Run these in the terminal, in order.
    nvidia-smi
    ```
 
-5. Look at a corner of the sky. A `+` is a star and a space is empty sky.
-
-   ```bash
-   python3 count.py --sky
-   ```
-
-6. Count the stars with more and more groups of cores.
+5. Show a strip of the sky, count the whole sky with more and more groups of cores, and plot the times. A `+` in the sky is a star and a space is empty sky. This takes about half a minute.
 
    ```bash
    python3 count.py
    ```
 
+To fill the whole screen with sky instead, run `python3 count.py --sky`.
+
 ## What to expect
 
-The plot has the number of groups along the bottom and the time up the side. These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
+The plot has the number of groups along the bottom and the time in milliseconds up the side, with one `+` for each count. These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
 
 | Groups | Cores | If the cores were all that mattered | Real time |
 | --- | --- | --- | --- |
@@ -66,7 +62,7 @@ Five times the groups should take a fifth of the time. It takes about twice as l
 
 The gap is the bottleneck. The cores don't hold the sky: it sits in the card's memory, and every spot has to be fetched before a core can check it. The memory can only hand out so much each second, so once there are enough cores asking, the rest wait.
 
-Each count is timed nine times, and the plot shows the middle one. Making the sky happens off the clock.
+Each count is timed seven times, and the plot shows the middle one. Making the sky happens off the clock.
 
 ## On a different card
 
