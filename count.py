@@ -22,7 +22,6 @@ STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 5
 CORES_PER_GROUP = 64            # a Tesla T4 has 40 groups of 64 cores
 THREADS = 1024                  # enough to fill one group, so two blocks can't share it
 STRIP = 6                       # how many lines of sky to show before counting
-LABELS = 5                      # how many points get their time written beside them
 ROWS = 20                       # how tall the plot is, in lines
 REPEATS = 7                     # time each count this many times and keep the middle one
 
@@ -101,10 +100,16 @@ def plot(times):
     heights = [max(round(ms / step), 1) for ms in times]
     for group, height in enumerate(heights):
         lines[height][2 * group + 1] = "+"
-    # Write the time beside each of the first few points, or just above it if there's no room.
-    for group, height in list(enumerate(heights))[:LABELS]:
+    # Each time the number of groups doubles, write the time beside that point, or above it if there's no room.
+    doubles = [count for count in (1, 2, 4, 8, 16, 32, 64, 128, 256) if count <= len(times)]
+    for count in sorted(set(doubles + [len(times)])):   # and the last point too
+        group, height = count - 1, heights[count - 1]
         label = f"{times[group]:.1f}"
-        for row, start in ((height, 2 * group + 3), (height + 1, 2 * group)):
+        beside = [(height, 2 * group + 3)]
+        above = [(height + up, 2 * group + shift) for up in (1, 2, 3) for shift in (0, 1, -1)]
+        for row, start in beside + above:
+            if row > ROWS + 1:
+                continue
             if "".join(lines[row][start - 1:start + len(label) + 1]).strip() == "":
                 lines[row][start:start + len(label)] = label
                 break
@@ -114,7 +119,7 @@ def plot(times):
         print(f"{label:>6} |{''.join(lines[row])}".rstrip())
     print(f"{'0':>6} +{'--' * len(times)}")
     groups = range(1, len(times) + 1)
-    print(" " * 8 + "".join(f"{count:>2}" if count == 1 or count % 5 == 0 else "  " for count in groups))
+    print(" " * 8 + "".join(f"{count:>2}" if count in doubles or count == len(times) else "  " for count in groups))
     print(" " * 8 + f"groups of {CORES_PER_GROUP} cores counting".center(2 * len(times)).rstrip())
     half = len(times) // 2
     print(f"\n  1 group: {times[0]:.1f} milliseconds. {half} groups: {times[half - 1]:.1f}. "
