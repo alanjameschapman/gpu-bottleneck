@@ -48,19 +48,18 @@ To fill the whole screen with sky instead, run `python3 count.py --sky`.
 
 ## What to expect
 
-The plot has the number of groups along the bottom and the time in milliseconds up the side, with one `+` for each count. The time is written in wherever the number of groups doubles. Under the plot, a table compares those times with what you'd get if the cores were all that mattered. These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
+The plot has the number of groups along the bottom and the time in milliseconds up the side, with one `+` for each count. The time is written in wherever the number of groups doubles. Under the plot, a table has a row for each doubling. Predicted is half the time in the row above. These are the results from a KodeBox server with one Tesla T4. Yours will differ slightly.
 
 | Groups | Predicted | Actual | Slower by |
 | --- | --- | --- | --- |
-| 1 | 87.9 ms | 87.9 ms | 0% |
-| 2 | 44.0 ms | 44.6 ms | 1% |
-| 4 | 22.0 ms | 23.1 ms | 5% |
-| 8 | 11.0 ms | 12.3 ms | 12% |
-| 16 | 5.5 ms | 7.1 ms | 29% |
-| 32 | 2.7 ms | 5.1 ms | 86% |
-| 40 | 2.2 ms | 4.9 ms | 123% |
+| 1 | | 87.7 ms | |
+| 2 | 43.9 ms | 44.6 ms | 2% |
+| 4 | 22.3 ms | 23.1 ms | 4% |
+| 8 | 11.6 ms | 12.3 ms | 6% |
+| 16 | 6.2 ms | 7.1 ms | 15% |
+| 32 | 3.6 ms | 5.1 ms | 44% |
 
-Doubling the groups should halve the time. At first it nearly does. By 32 groups, doubling saves only 2 milliseconds, and with all 40 the count takes more than twice as long as predicted.
+Doubling the groups should halve the time. At first it nearly does, but every doubling buys less than the one before. All 40 groups take 4.9 ms. If the cores were all that mattered, 87.7 ms shared between 40 groups would be 2.2 ms.
 
 The gap is the bottleneck. The cores don't hold the sky: it sits in the card's memory, and every spot has to be fetched before a core can check it. The memory can only hand out so much each second, so once there are enough cores asking, the rest wait.
 
