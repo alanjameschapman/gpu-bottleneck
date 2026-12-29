@@ -1,8 +1,8 @@
 # The GPU's hidden bottleneck
 
-A GPU has thousands of cores, so why isn't it thousands of times faster than a CPU? This script finds out by giving every number more work and watching the clock. It is the script from the KodeKloud video "The GPU's Hidden Bottleneck".
+A GPU has thousands of cores, so why isn't it thousands of times faster than a CPU? This script finds out by doing more and more work on the same data and watching the clock. It is the script from the KodeKloud video "The GPU's Hidden Bottleneck".
 
-It makes a pretend night sky in the GPU's memory: 257 million numbers, one for each spot in the sky, and each spot is either a star or empty. Then it asks the GPU to do 1 sum on every number, then 2, then 4, and so on up to 1,024.
+It makes a pretend night sky in the GPU's memory: 257 million spots, each one either a star or empty. Then it asks the GPU to do 1 sum on every spot, then 2, then 4, and so on up to 1,024.
 
 - **While the time stays flat,** the extra work is free. The cores were waiting for something else.
 - **Once the time climbs,** the cores are the slow part.
@@ -44,13 +44,13 @@ Run these in the terminal, in order.
 5. Look at a corner of the sky. A `+` is a star and a space is empty sky.
 
    ```bash
-   python dial.py --sky
+   python3 dial.py --sky
    ```
 
 6. Turn the dial.
 
    ```bash
-   python dial.py
+   python3 dial.py
    ```
 
 ## Reading the results
@@ -59,7 +59,7 @@ Each row is one setting of the dial.
 
 | Column | What it means |
 | --- | --- |
-| `sums per number` | How many sums the GPU did on each of the 257 million numbers. One sum is a multiply and an add |
+| `sums per spot` | How many sums the GPU did on each of the 257 million spots. One sum is a multiply and an add |
 | `time` | How long that took. Each setting runs five times, and this is the middle one |
 | `stars` | How many stars are left at the end. It should be the same on every row, which shows the sums didn't spoil the sky |
 
