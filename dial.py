@@ -1,7 +1,10 @@
-"""Find a GPU's bottleneck: do more work on every spot of sky, and watch the clock.
+"""Give a GPU more work, and watch the clock.
 
     python3 dial.py --sky    # a corner of the night sky: + is a star, a space is empty sky
-    python3 dial.py          # turn the dial: 1 sum per spot, then 2, 4, 8 ... 1,024, and plot the times
+    python3 dial.py 1        # do 1 sum on every spot of the sky, and time it
+    python3 dial.py 64       # do 64 sums on every spot
+    python3 dial.py 1024     # do 1,024 sums on every spot
+    python3 dial.py          # every setting from 1 to 1,024, one after the other
 
 The sky is made up: 257 million random spots, as many as there are pixels in the
 NASA photo from the first video, with about as many stars. A GPU works on numbers,
@@ -16,7 +19,6 @@ import cupy
 SPOTS = 22703 * 11299           # one spot per pixel of the NASA photo
 STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 56
 DIAL = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
-PLOT_ROWS = 15                  # how tall the plot is, in lines
 REPEATS = 5                     # time each setting this many times and keep the middle one
 
 
@@ -68,35 +70,32 @@ def seconds_for(work, sky, result):
     return time.perf_counter() - start
 
 
-def plot(times):
-    """Draw the times as columns of +, with the sums per spot along the bottom."""
-    slowest = max(times)
-    print()
-    for row in range(PLOT_ROWS, 0, -1):
-        label = f"{slowest * row / PLOT_ROWS * 1000:.0f} ms" if row % 5 == 0 else ""
-        columns = "".join(f"{'+++' if round(t / slowest * PLOT_ROWS) >= row else '':>6}" for t in times)
-        print(f"{label:>8} |{columns}".rstrip())
-    print(f"{'0 ms':>8} +{'-' * 6 * len(times)}")
-    print(" " * 10 + "".join(f"{sums:>6,}" for sums in DIAL))
-    print(" " * 10 + "sums per spot".center(6 * len(times)).rstrip())
+def turn_dial(sums, sky, result):
+    """Do this many sums on every spot, and print the time with one + for every millisecond."""
+    work = worker(sums)
+    # Off the clock: build the GPU code, then keep the card busy for a second,
+    # because an idle card slows itself down and takes a moment to get back to full speed.
+    ready = time.perf_counter() + 1
+    while time.perf_counter() < ready:
+        seconds_for(work, sky, result)
+    times = sorted(seconds_for(work, sky, result) for _ in range(REPEATS))
+    milliseconds = round(times[REPEATS // 2] * 1000)
+    if not cupy.array_equal(result, sky):
+        sys.exit("The sums changed the sky, so this timing can't be trusted.")
+    label = f"{sums:,} sum{'' if sums == 1 else 's'} per spot"
+    print(f"{label:<19} {milliseconds:>4} ms  {'+' * milliseconds}", flush=True)
 
 
 def main():
+    choice = sys.argv[1] if len(sys.argv) > 1 else ""
+    if choice not in ("", "--sky") and not (choice.isdecimal() and int(choice) > 0):
+        sys.exit("Usage: python3 dial.py --sky, or a number of sums, like python3 dial.py 64")
     sky = make_sky()
-    if "--sky" in sys.argv:
+    if choice == "--sky":
         return show(sky)
-
     result = cupy.empty_like(sky)
-    plotted = []
-    print(f"{'sums per spot':>13}  {'time':>9}  {'stars':>10}")
-    for sums in DIAL:
-        work = worker(sums)
-        seconds_for(work, sky, result)      # off the clock: the first run builds the GPU code
-        times = sorted(seconds_for(work, sky, result) for _ in range(REPEATS))
-        plotted.append(times[REPEATS // 2])
-        stars = int(cupy.count_nonzero(result))     # also off the clock: the count never changes
-        print(f"{sums:>13,}  {times[REPEATS // 2] * 1000:>6.1f} ms  {stars:>10,}", flush=True)
-    plot(plotted)
+    for sums in [int(choice)] if choice else DIAL:
+        turn_dial(sums, sky, result)
 
 
 if __name__ == "__main__":
