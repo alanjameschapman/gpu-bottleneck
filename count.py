@@ -102,7 +102,8 @@ def plot(times):
         lines[height][2 * group + 1] = "+"
     # Each time the number of groups doubles, write the time beside that point, or above it if there's no room.
     doubles = [count for count in (1, 2, 4, 8, 16, 32, 64, 128, 256) if count <= len(times)]
-    for count in sorted(set(doubles + [len(times)])):   # and the last point too
+    labelled = sorted(set(doubles + [len(times)]))   # and the last point too
+    for count in labelled:
         group, height = count - 1, heights[count - 1]
         label = f"{times[group]:.1f}"
         beside = [(height, 2 * group + 3)]
@@ -121,9 +122,12 @@ def plot(times):
     groups = range(1, len(times) + 1)
     print(" " * 8 + "".join(f"{count:>2}" if count in doubles or count == len(times) else "  " for count in groups))
     print(" " * 8 + f"groups of {CORES_PER_GROUP} cores counting".center(2 * len(times)).rstrip())
-    half = len(times) // 2
-    print(f"\n  1 group: {times[0]:.1f} milliseconds. {half} groups: {times[half - 1]:.1f}. "
-          f"All {len(times)} groups: {times[-1]:.1f}.\n")
+    # Under the plot, compare those points with perfect sharing: the time for 1 group, divided by the groups.
+    print(f"\n{'Groups':>10}{'Predicted':>12}{'Actual':>10}{'Slower by':>12}")
+    for count in labelled:
+        predicted, actual = times[0] / count, times[count - 1]
+        print(f"{count:>10}{predicted:>12.1f}{actual:>10.1f}{actual / predicted - 1:>12.0%}")
+    print()
 
 
 def main():
