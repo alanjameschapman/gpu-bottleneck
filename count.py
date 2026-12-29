@@ -1,7 +1,7 @@
 """Count the stars in a night sky with more and more of a GPU's cores.
 
     python3 count.py --sky    # see a corner of the sky: + is a star, a space is empty sky
-    python3 count.py          # count the whole sky, with more cores each time
+    python3 count.py          # time how long the whole sky takes, with more cores each time
 
 The sky is made up: 257 million spots, as many as there are pixels in the NASA photo from
 the first video, with about as many stars. A GPU works on numbers, so in its memory a star
@@ -18,7 +18,7 @@ STARS = 4_570_413 / SPOTS       # the share of them that are stars: about 1 in 5
 CORES_PER_GROUP = 64            # a Tesla T4 has 40 groups of 64 cores
 THREADS = 1024                  # enough to fill one group, so two blocks can't share it
 COLUMNS = 5                     # how many times to count the sky, with more cores each time
-ROWS = 10                       # how tall the plot is, in lines
+ROWS = 12                       # how tall the plot is, in lines
 REPEATS = 9                     # time each count this many times and keep the middle one
 
 # One block of threads goes to one group of cores. The threads share the sky out between them:
@@ -62,8 +62,8 @@ def show(sky):
           f"That's {rounded(SPOTS / corner.size)} more screens.")
 
 
-def skies_per_second(sky, stars, groups):
-    """Count the sky with this many groups of cores, and work out how many skies that is a second."""
+def time_count(sky, stars, groups):
+    """Count the sky with this many groups of cores, and return how many milliseconds it took."""
     card = cupy.cuda.Device()
     tally = cupy.zeros(groups * THREADS, dtype=cupy.int32)
     group = cupy.zeros(groups, dtype=cupy.int32)
@@ -83,16 +83,16 @@ def skies_per_second(sky, stars, groups):
     seconds = sorted(run() for _ in range(REPEATS))[REPEATS // 2]
     if int(tally.sum()) != stars or len(set(group.get().tolist())) != groups:
         sys.exit("The count was wrong, or ran on the wrong number of cores, so don't trust this run.")
-    return 1 / seconds
+    return seconds * 1000
 
 
-def plot(cores, speeds):
-    """Draw one column of + for each count, with its speed on top. The scale starts at zero."""
-    heights = [round(speed / max(speeds) * ROWS) for speed in speeds]
-    print("\n  Skies counted in a second\n")
+def plot(cores, times):
+    """Draw one column of + for each count, with its time on top. The scale starts at zero."""
+    heights = [round(ms / max(times) * ROWS) for ms in times]
+    print("\n  Milliseconds to count the whole sky\n")
     for row in range(ROWS + 1, 0, -1):
-        cells = [rounded(speed) if height + 1 == row else "++++" if height >= row else ""
-                 for speed, height in zip(speeds, heights)]
+        cells = [f"{ms:.1f}" if height + 1 == row else "++++" if height >= row else ""
+                 for ms, height in zip(times, heights)]
         print("".join(f"{cell:^9}" for cell in cells).rstrip())
     print("-" * 9 * len(cores))
     print("".join(f"{count:^9,}" for count in cores).rstrip())
@@ -106,8 +106,8 @@ def main():
     stars = int(cupy.count_nonzero(sky))
     all_groups = cupy.cuda.Device().attributes["MultiProcessorCount"]
     groups = [max(1, round(all_groups * step / COLUMNS)) for step in range(1, COLUMNS + 1)]
-    speeds = [skies_per_second(sky, stars, count) for count in groups]
-    plot([count * CORES_PER_GROUP for count in groups], speeds)
+    times = [time_count(sky, stars, count) for count in groups]
+    plot([count * CORES_PER_GROUP for count in groups], times)
 
 
 if __name__ == "__main__":
