@@ -45,7 +45,7 @@ extern "C" __global__ void count(const float* sky, unsigned int spots, int* tall
 
 
 def make_sky():
-    """One long line of spots in the card's memory: 1 is a star, 0 is empty sky."""
+    """One long line of spots in the GPU's memory: 1 is a star, 0 is empty sky."""
     cupy.random.seed(1)         # the same sky every time
     return (cupy.random.random(SPOTS, dtype=cupy.float32) < STARS).astype(cupy.float32)
 
@@ -80,7 +80,7 @@ def time_count(sky, stars, groups):
         card.synchronize()
         return time.perf_counter() - start
 
-    # Off the clock: keep the card busy for a moment, because an idle card slows itself down.
+    # Off the clock: keep the GPU busy for a moment, because an idle GPU slows itself down.
     ready = time.perf_counter() + 0.25
     while time.perf_counter() < ready:
         run()

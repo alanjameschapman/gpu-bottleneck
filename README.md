@@ -61,13 +61,13 @@ The plot has the number of groups along the bottom and the time in milliseconds 
 
 Doubling the groups should halve the time. At first it nearly does, but every doubling buys less than the one before. All 40 groups take 4.9 ms. If the cores were all that mattered, 87.7 ms shared between 40 groups would be 2.2 ms.
 
-The gap is the bottleneck. The cores don't hold the sky: it sits in the card's memory, and every spot has to be fetched before a core can check it. The memory can only hand out so much each second, so once there are enough cores asking, the rest wait.
+The gap is the bottleneck. The cores don't hold the sky: it sits in the GPU's memory, the VRAM, and every spot has to be fetched before a core can check it. How fast the sky can come out of that memory is called the memory bandwidth. A T4's datasheet puts it at 300 GB a second, and the sky is about 1 GB, so no count can take less than about 3 ms. Once there are enough cores asking, the rest wait.
 
 Each count is timed seven times, and the plot shows the middle one. Making the sky happens off the clock.
 
-## On a different card
+## On a different GPU
 
-The script reads the number of groups from the card, so it works on other NVIDIA cards too. But it assumes each group has 64 cores, as on a T4. If your card's groups are a different size, change `CORES_PER_GROUP` at the top of `count.py` so the label under the plot is right.
+The script reads the number of groups from the GPU, so it works on other NVIDIA GPUs too. But it assumes each group has 64 cores, as on a T4. If your GPU's groups are a different size, change `CORES_PER_GROUP` at the top of `count.py` so the label under the plot is right.
 
 ## When you finish
 
